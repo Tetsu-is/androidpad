@@ -1,25 +1,26 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AndroidPad UIモック</title>
+  <title>AndroidPad Preview</title>
   <style>
     :root {
       color-scheme: dark;
       font: 15px/1.5 "Instrument Sans", system-ui, sans-serif;
       color: var(--text);
-      background: #000;
-      --text: #f5f5f7;
-      --muted: #a1a1a6;
-      --panel: #161617;
-      --pad: #000;
-      --surface: #1d1d1f;
-      --pressed: #162b5b;
-      --line: #333336;
-      --action: #0071e3;
-      --accent: #2997ff;
-      --button-height: 56px;
+      background: #1b1d22;
+      --text: #f3f4f7;
+      --muted: #b7bbc6;
+      --panel: #25272e;
+      --pad: #1e2026;
+      --surface: #282b33;
+      --pressed: #202633;
+      --line: #3a3e48;
+      --accent: #a9c8ff;
+      --raised: 5px 5px 10px #141519, -4px -4px 9px #343740;
+      --inset: inset 6px 6px 12px #14151a, inset -5px -5px 11px #2c2f38;
+      --button-height-dp: 56;
     }
     * { box-sizing: border-box; }
     body { margin: 0; }
@@ -29,39 +30,224 @@
     button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     h1, h2, p { margin: 0; }
     .layout {
+      --screen-width-dp: 411.428571;
+      --screen-aspect: 9 / 20;
+      --touchpad-margin-dp: 12;
       display: grid;
-      grid-template-columns: minmax(0, 390px) minmax(220px, 280px);
+      grid-template-columns: minmax(0, 430px) minmax(220px, 280px);
       gap: 24px;
       justify-content: center;
       align-items: start;
-      max-width: 760px;
+      max-width: 800px;
       padding: 24px 16px;
       margin: auto;
     }
-    .phone {
+    .layout[data-orientation="landscape"] {
+      --screen-width-dp: 914.285714;
+      --screen-aspect: 20 / 9;
+      --camera-inset-left-dp: 46.095238;
+      --status-bar-left-dp: calc(var(--camera-inset-left-dp) + 9);
+      --status-bar-right-dp: 31;
+      grid-template-columns: minmax(0, 930px) minmax(220px, 280px);
+      max-width: 1266px;
+    }
+    .layout[data-orientation="portrait"] { --touchpad-bottom-dp: 48.761905; }
+    .device {
+      padding: 8px;
+      border: 2px solid #454852;
+      border-radius: 40px;
+      background: #16171b;
+      box-shadow: var(--raised), inset 0 0 0 1px #30323a;
+    }
+    .device-screen {
+      position: relative;
+      aspect-ratio: var(--screen-aspect);
+      container-type: inline-size;
+      border-radius: 30px;
+      overflow: hidden;
       background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 24px;
+    }
+    [data-orientation="portrait"] .device-screen {
+      --corner-x: calc(100% * var(--touchpad-bottom-dp) / var(--screen-width-dp));
+      border-radius: var(--corner-x) / calc(var(--corner-x) * 9 / 20);
+    }
+    [data-orientation="landscape"] .device { border-radius: clamp(17px, 3.4vw, 40px); }
+    [data-orientation="landscape"] .device-screen { border-radius: clamp(12px, 2.7vw, 30px); }
+    .phone {
+      --dp: calc(100cqw / var(--screen-width-dp));
+      --sp: calc(var(--dp) * 0.85);
+      --content-top-dp: 58.095238;
+      position: absolute;
+      inset: 0;
+      font: calc(15 * var(--sp)) / 1.35 "Roboto", Arial, sans-serif;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      height: clamp(510px, calc(100dvh - 48px), 830px);
-      padding: 16px;
+      gap: calc(12 * var(--dp));
+      padding: calc(var(--content-top-dp) * var(--dp)) calc(16 * var(--dp)) calc(36 * var(--dp));
       overflow: hidden;
     }
-    .header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .header h1 { font-size: 23px; line-height: 1.15; }
-    .header-actions { display: flex; gap: 8px; }
-    .action {
+    .system-bar {
+      --dp: calc(100cqw / var(--screen-width-dp));
+      position: absolute;
+      inset: 0 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-inline: calc(34 * var(--dp));
+      height: calc(46.095238 * var(--dp));
+      font-size: calc(12 * var(--dp));
+      font-weight: 600;
+      pointer-events: none;
+    }
+    .camera {
+      position: absolute;
+      inset: calc(17 * var(--dp)) auto auto 50%;
+      transform: translateX(-50%);
+      width: calc(11 * var(--dp));
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #030304;
+      box-shadow: inset 0 0 0 1px #202024;
+    }
+    .battery {
+      position: relative;
+      width: calc(17 * var(--dp));
+      height: calc(8 * var(--dp));
+      border-radius: 2px;
+      background: #a1a1a6;
+    }
+    .battery::after {
+      content: '';
+      position: absolute;
+      right: -3px;
+      top: 28%;
+      width: 2px;
+      height: 44%;
+      background: #a1a1a6;
+    }
+    .navigation-handle {
+      position: absolute;
+      bottom: calc(100cqw * 10 / var(--screen-width-dp));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100cqw * 108 / var(--screen-width-dp));
+      height: calc(100cqw * 4 / var(--screen-width-dp));
+      background: #a1a1a6;
+      border-radius: 99px;
+      pointer-events: none;
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; gap: calc(8 * var(--dp)); }
+    .header h1 { font-size: calc(23 * var(--sp)); line-height: 1.15; }
+    .connection-menu {
+      --notch-width: calc(var(--notch-width-dp, 32) * var(--dp));
+      --notch-depth: calc(var(--notch-depth-dp, 32) * var(--dp));
+      --notch-x: calc(var(--notch-x-dp, 0) * var(--dp));
+      --notch-y: calc(var(--notch-y-dp, 0) * var(--dp));
+      --notch-corner: calc(8 * var(--dp));
+      --notch-duration: 180ms;
+      --notch-extension: 0px;
+      --grip-width: var(--notch-width);
+      --grip-height: var(--notch-depth);
+      --notch-start: max(0px, calc(42 * var(--dp) - var(--grip-width)));
+      position: absolute;
+      top: calc(var(--content-top-dp) * var(--dp) + var(--notch-y));
+      left: calc(var(--touchpad-left) + var(--grip-width) + var(--notch-x));
+      transform: translateX(-100%);
+      z-index: 1;
+    }
+    .connection-notch {
+      position: relative;
+      display: grid;
+      place-items: start end;
+      width: max(calc(42 * var(--dp)), var(--grip-width));
+      height: max(calc(42 * var(--dp)), var(--grip-height));
+      padding: 0;
       border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .connection-notch:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .connection-grip {
+      display: grid;
+      place-items: center;
+      width: var(--grip-width);
+      height: var(--grip-height);
+      border: 1px solid var(--line);
+      border-top-color: transparent;
+      border-left-color: transparent;
+      border-radius: 0 0 var(--notch-corner) 0;
+      background: var(--panel);
+      transition: border-radius 0s var(--notch-duration), border-right-color 0s var(--notch-duration);
+    }
+    .connection-notch[aria-expanded="true"] .connection-grip {
+      border-right-color: transparent;
+      border-radius: 0;
+      transition-delay: 0s;
+    }
+    .connection-grip::before {
+      content: '';
+      width: calc(12 * var(--dp));
+      height: calc(2 * var(--dp));
+      border-radius: 99px;
+      background: var(--muted);
+      box-shadow: 0 calc(-4 * var(--dp)) var(--muted), 0 calc(4 * var(--dp)) var(--muted);
+    }
+    .connection-panel {
+      position: absolute;
+      top: 0;
+      left: calc(100% - 1px);
+      display: flex;
+      align-items: center;
+      width: var(--notch-extension);
+      height: var(--grip-height);
+      border: 1px solid var(--line);
+      border-top-color: transparent;
+      border-left: 0;
+      border-radius: 0 0 var(--notch-corner) 0;
+      background: var(--panel);
+      overflow: hidden;
+      pointer-events: none;
+      visibility: hidden;
+      transition: width var(--notch-duration) ease, visibility 0s var(--notch-duration);
+    }
+    .connection-notch[aria-expanded="true"] + .connection-panel {
+      pointer-events: auto;
+      visibility: visible;
+      transition-delay: 0s;
+    }
+    .connection-seam {
+      position: absolute;
+      top: -1px;
+      left: var(--notch-start);
+      width: calc(var(--grip-width) + var(--notch-extension));
+      height: 3px;
+      background: var(--panel);
+      pointer-events: none;
+      transition: width var(--notch-duration) ease;
+    }
+    .connection-menu:has(> .connection-notch[aria-expanded="true"]) {
+      --notch-extension: calc(164 * var(--dp));
+    }
+    .action {
+      border: 1px solid var(--line);
       border-radius: 12px;
       min-height: 44px;
-      background: var(--action);
-      color: white;
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: var(--raised);
       padding: 8px 12px;
       font-weight: 600;
     }
     .secondary { background: var(--surface); color: var(--text); border: 1px solid var(--line); }
+    .action:active, .click-zone[data-pressed="true"], .click-zone:active {
+      background: var(--pressed);
+      box-shadow: var(--inset);
+    }
+    .phone .action {
+      border-radius: calc(12 * var(--dp));
+      min-height: calc(48 * var(--dp));
+      padding: calc(10 * var(--dp)) calc(16 * var(--dp));
+    }
     .muted { color: var(--muted); }
     .touchpad {
       position: relative;
@@ -72,58 +258,90 @@
       isolation: isolate;
       overflow: hidden;
       border: 1px solid var(--line);
-      border-radius: 20px;
+      border-radius: calc(20 * var(--dp));
       background: var(--pad);
+      box-shadow: var(--inset);
       touch-action: none;
       user-select: none;
     }
-    .hint { text-align: center; padding: 0 12px; color: var(--muted); }
-    .hint p + p { margin-top: 8px; }
+    .hint { text-align: center; padding: 0 calc(12 * var(--dp)); color: var(--muted); }
+    .hint p + p { margin-top: calc(8 * var(--dp)); }
     .click-zones {
       position: absolute;
-      inset: auto 12px 12px;
+      inset: auto calc(12 * var(--dp)) calc(12 * var(--dp));
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
+      gap: calc(8 * var(--dp));
     }
     .click-zone {
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: calc(12 * var(--dp));
       color: var(--text);
       background: var(--surface);
+      box-shadow: var(--raised);
       font-weight: 600;
-      height: var(--button-height);
+      height: calc(var(--button-height-dp) * var(--dp));
       touch-action: none;
     }
-    .click-zone[data-pressed="true"], .click-zone:active { background: var(--pressed); border-color: var(--accent); }
+    .click-zone[data-pressed="true"], .click-zone:active { border-color: var(--accent); }
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #touch-grid { z-index: -1; }
     .controls {
       display: grid;
       gap: 16px;
       background: var(--panel);
+      box-shadow: var(--raised);
       border: 1px solid var(--line);
       border-radius: 16px;
       padding: 18px;
     }
     .controls h2 { font-size: 17px; }
+    .orientation, .notch-controls {
+      min-width: 0;
+      margin: 0;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .orientation {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      background: var(--pad);
+      box-shadow: var(--inset);
+    }
+    .orientation legend, .notch-controls legend { padding: 0 4px; color: var(--muted); }
+    .notch-controls { display: grid; gap: 10px; padding: 8px 10px 12px; }
+    .orientation label { position: relative; }
+    .orientation input { position: absolute; opacity: 0; }
+    .orientation span {
+      display: block;
+      padding: 6px 4px;
+      border-radius: 8px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .orientation input:checked + span { background: var(--surface); box-shadow: var(--raised); font-weight: 600; }
+    .orientation input:focus-visible + span { outline: 2px solid var(--accent); }
     .control { display: grid; gap: 4px; }
     .control label { display: flex; justify-content: space-between; gap: 10px; }
     .control output { color: var(--muted); font-variant-numeric: tabular-nums; }
     input[type="range"] { margin: 0; width: 100%; accent-color: var(--accent); }
     .settings { overflow: auto; }
-    .settings h1 { font-size: 23px; }
-    .settings p { margin-block: 16px; }
-    .setting-rows, .pairing { display: grid; gap: 12px; }
+    .settings h1 { font-size: calc(23 * var(--sp)); }
+    .settings .header { margin-bottom: calc(16 * var(--dp)); }
+    .setting-rows, .pairing { display: grid; gap: calc(12 * var(--dp)); }
     .setting-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
       background: var(--surface);
+      box-shadow: 2px 3px 6px #191a20, -2px -2px 5px #30333b;
       border: 1px solid var(--line);
       border-radius: 12px;
-      min-height: 52px;
-      padding: 10px 14px;
+      min-height: calc(56 * var(--dp));
+      padding: calc(10 * var(--dp)) calc(14 * var(--dp));
     }
     .setting-row select {
       max-width: 70%;
@@ -134,128 +352,417 @@
       padding: 4px 8px;
     }
     .pairing { justify-items: start; }
+    [data-orientation="landscape"] .phone {
+      --content-top-dp: 32;
+      padding: calc(var(--content-top-dp) * var(--dp)) calc(16 * var(--dp)) calc(32 * var(--dp)) calc(58 * var(--dp));
+      gap: calc(8 * var(--dp));
+    }
+    [data-orientation="landscape"] .connection-menu {
+      --grip-width: var(--notch-depth);
+      --grip-height: var(--notch-width);
+    }
+    .connection-menu::before,
+    .connection-menu::after {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      top: 0;
+      width: var(--notch-corner);
+      height: var(--notch-corner);
+      pointer-events: none;
+      background: radial-gradient(circle var(--notch-corner) at bottom right,
+        transparent calc(100% - 1px), var(--line) calc(100% - 0.5px), var(--panel) 100%);
+    }
+    .connection-menu::before {
+      top: calc(var(--grip-height) - 1px);
+      left: var(--notch-start);
+    }
+    .connection-menu::after {
+      left: calc(100% - 1px + var(--notch-extension));
+      transition: left var(--notch-duration) ease;
+    }
+    .connection-panel p {
+      flex: 0 0 calc(82 * var(--dp));
+      padding-inline: calc(8 * var(--dp));
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .connection-panel .action {
+      flex: 0 0 calc(81 * var(--dp));
+      align-self: stretch;
+      min-height: 0;
+      padding: 0 calc(8 * var(--dp));
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      font-size: calc(13 * var(--sp));
+    }
+    .connection-panel .action:active { background: var(--pressed); }
+    .connection-panel .action:focus-visible { outline-offset: -2px; }
+    @media (prefers-reduced-motion: reduce) {
+      .connection-menu { --notch-duration: 0s; }
+    }
+    .phone:has(> .touchpad:not([hidden])) {
+      --touchpad-left: calc(var(--status-bar-left-dp, var(--touchpad-margin-dp)) * var(--dp));
+      padding-right: calc(var(--status-bar-right-dp, var(--touchpad-margin-dp)) * var(--dp));
+      padding-bottom: calc(var(--touchpad-bottom-dp, var(--touchpad-margin-dp)) * var(--dp));
+      padding-left: var(--touchpad-left);
+    }
+    .phone:has(> .touchpad:not([hidden])) + .navigation-handle {
+      bottom: calc(100cqw * 4 / var(--screen-width-dp));
+    }
+    [data-orientation="landscape"] .system-bar {
+      height: calc(24 * var(--dp));
+      padding-left: calc(var(--status-bar-left-dp) * var(--dp));
+      padding-right: calc(var(--status-bar-right-dp) * var(--dp) + 3px);
+    }
+    [data-orientation="landscape"] .camera {
+      inset: calc(205.714286 * var(--dp)) auto auto calc(16 * var(--dp));
+      transform: translateY(-50%);
+    }
+    [data-orientation="landscape"] #pad-header .action { min-height: calc(42 * var(--dp)); }
+    [data-orientation="landscape"] .click-zones {
+      grid-template-columns: repeat(2, minmax(0, calc(156 * var(--dp))));
+      justify-content: space-between;
+    }
+    [data-orientation="landscape"] .setting-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 850px) {
+      .layout[data-orientation="landscape"] { grid-template-columns: minmax(0, 930px); }
+    }
     @media (max-width: 600px) {
-      .layout { grid-template-columns: minmax(0, 390px); }
-      .phone { height: min(760px, 82dvh); min-height: 470px; }
-      .header h1 { font-size: 20px; }
-      .header .action { padding-inline: 9px; }
+      .layout { grid-template-columns: minmax(0, 430px); }
     }
   </style>
 </head>
 <body>
-  <main class="layout">
-    <section class="phone" aria-label="AndroidPadの画面プレビュー">
+  <main class="layout" data-orientation="portrait">
+    <div class="device">
+      <div class="device-screen">
+        <div class="system-bar" aria-hidden="true">
+          <span>9:41</span><span class="camera"></span><span class="battery"></span>
+        </div>
+        <section class="phone" aria-label="AndroidPad screen preview">
       <header class="header" id="pad-header">
         <h1>AndroidPad</h1>
-        <div class="header-actions">
-          <button class="action" id="open-settings">3本指の設定</button>
-          <button class="action" id="disconnect">切断</button>
-        </div>
+        <button class="action" id="open-settings">Gestures</button>
       </header>
-      <p class="muted" id="host-name">MacBook</p>
-      <div class="touchpad" id="touchpad" aria-label="タッチパッド">
+      <div class="touchpad" id="touchpad" aria-label="Touchpad" hidden>
+        <canvas id="touch-grid" aria-hidden="true"></canvas>
         <div class="hint">
-          <p>1本指で移動 · 2本指でスクロール</p>
-          <p>1本指タップで左クリック · 2本指タップで右クリック</p>
+          <p>One finger: move or tap for Left</p>
+          <p>Two fingers: scroll or tap for Right</p>
         </div>
         <div class="click-zones">
-          <button class="click-zone" aria-label="左クリック" type="button">左クリック</button>
-          <button class="click-zone" aria-label="右クリック" type="button">右クリック</button>
+          <button class="click-zone" aria-label="Left mouse button" type="button">Left</button>
+          <button class="click-zone" aria-label="Right mouse button" type="button">Right</button>
         </div>
-        <canvas aria-hidden="true"></canvas>
+        <canvas id="particle-trail" aria-hidden="true"></canvas>
       </div>
-      <div class="pairing" id="pairing" hidden>
-        <p>初めて使うMacにはペアリングが必要です。</p>
-        <button class="action" id="connect">MacBookに接続</button>
+      <div class="connection-menu" id="connection-menu" hidden>
+        <span class="connection-seam" aria-hidden="true"></span>
+        <button class="connection-notch" id="connection-notch" type="button" aria-label="Connection"
+                aria-controls="connection-panel" aria-expanded="false">
+          <span class="connection-grip" aria-hidden="true"></span>
+        </button>
+        <div class="connection-panel" id="connection-panel" inert>
+          <p class="muted">MacBook</p>
+          <button class="action" id="disconnect" type="button">Disconnect</button>
+        </div>
       </div>
-      <section class="settings" id="settings" aria-label="3本指の設定" hidden>
+      <div class="pairing" id="pairing">
+        <p>Connect to your Mac.</p>
+        <button class="action" id="connect">Connect to MacBook</button>
+      </div>
+      <section class="settings" id="settings" aria-label="Gestures" hidden>
         <div class="header">
-          <h1>スワイプ操作</h1>
-          <button class="action secondary" id="close-settings">閉じる</button>
+          <h1>Swipe shortcuts</h1>
+          <button class="action secondary" id="close-settings">Close</button>
         </div>
-        <p class="muted">上下左右のスワイプにキーを割り当てます。</p>
         <div class="setting-rows" id="setting-rows"></div>
       </section>
-    </section>
+        </section>
+        <div class="navigation-handle" aria-hidden="true"></div>
+      </div>
+    </div>
 
-    <aside class="controls" aria-label="モックの見た目">
-      <h2>見た目の調整</h2>
+    <aside class="controls" aria-label="Preview appearance">
+      <h2>Appearance</h2>
+      <fieldset class="orientation">
+        <legend>Orientation</legend>
+        <label><input type="radio" name="orientation" value="portrait" checked><span>Portrait</span></label>
+        <label><input type="radio" name="orientation" value="landscape"><span>Landscape</span></label>
+      </fieldset>
+      <fieldset class="notch-controls">
+        <legend>Notch</legend>
+        <div class="control">
+          <label for="notch-width">Width along edge <output id="notch-width-value">32 dp</output></label>
+          <input id="notch-width" type="range" min="16" max="144" value="32">
+        </div>
+        <div class="control">
+          <label for="notch-depth">Depth <output id="notch-depth-value">32 dp</output></label>
+          <input id="notch-depth" type="range" min="8" max="64" value="32">
+        </div>
+        <div class="control">
+          <label for="notch-x">X offset <output id="notch-x-value">0 dp</output></label>
+          <input id="notch-x" type="range" min="-120" max="120" value="0">
+        </div>
+        <div class="control">
+          <label for="notch-y">Y offset <output id="notch-y-value">0 dp</output></label>
+          <input id="notch-y" type="range" min="-120" max="120" value="0">
+        </div>
+      </fieldset>
       <div class="control">
-        <label for="height">下端ボタンの高さ <output id="height-value">56 px</output></label>
+        <label for="height">Button height <output id="height-value">56 dp</output></label>
         <input id="height" type="range" min="40" max="104" value="56">
       </div>
       <div class="control">
-        <label for="size">粒の大きさ <output id="size-value">1.0 倍</output></label>
+        <label for="size">Particle size <output id="size-value">1.0×</output></label>
         <input id="size" type="range" min="0.5" max="2" step="0.1" value="1">
       </div>
       <div class="control">
-        <label for="duration">粒が残る時間 <output id="duration-value">667 ms</output></label>
+        <label for="lens-trail-duration">Lens trail duration <output id="lens-trail-duration-value">300 ms</output></label>
+        <input id="lens-trail-duration" type="range" min="150" max="1200" step="10" value="300">
+      </div>
+      <div class="control">
+        <label for="duration">Particle trail duration <output id="duration-value">667 ms</output></label>
         <input id="duration" type="range" min="120" max="900" step="1" value="667">
       </div>
-      <button class="action secondary" id="reset">現行の値に戻す</button>
+      <button class="action secondary" id="reset">Reset</button>
     </aside>
   </main>
 
   <script>
     const byId = id => document.getElementById(id);
+    const layout = document.querySelector('.layout');
     const pad = byId('touchpad');
-    const canvas = pad.querySelector('canvas');
+    const connectionMenu = byId('connection-menu');
+    const connectionNotch = byId('connection-notch');
+    const connectionPanel = byId('connection-panel');
+    const notchControls = ['notch-width', 'notch-depth', 'notch-x', 'notch-y'].map(byId);
+    const notchDefaults = { portrait: {}, landscape: { 'notch-depth': 45 } };
+    const notchSettings = { portrait: {}, landscape: {} };
+    const gridCanvas = byId('touch-grid');
+    const gridContext = gridCanvas.getContext('2d');
+    const canvas = byId('particle-trail');
     const context = canvas.getContext('2d');
     const pointers = new Map();
+    const trailPointers = new Map();
+    const lensPointers = new Map();
+    const releasedLenses = new Set();
+    const lensTrailDuration = byId('lens-trail-duration');
     const particles = [];
     const referenceDuration = 667;
+    const lensRiseDuration = 120;
+    const lensReleaseDuration = 300;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
-    let trailPointer = null;
-    let connected = true;
+    let previewDp = 1;
+    let hoverTrailPointer = null;
+    let connected = false;
 
-    for (const direction of ['上', '下', '左', '右']) {
+    for (const option of document.querySelectorAll('input[name="orientation"]')) {
+      option.addEventListener('change', () => {
+        layout.dataset.orientation = option.value;
+        loadNotchControls();
+      });
+    }
+
+    for (const direction of ['Up', 'Down', 'Left', 'Right']) {
       const row = document.createElement('label');
       row.className = 'setting-row';
       row.append(direction);
       const select = document.createElement('select');
-      for (const option of ['割り当てなし', 'Control＋↑', 'Control＋↓', 'Control＋←', 'Control＋→']) {
+      for (const option of ['None', 'Control + ↑', 'Control + ↓', 'Control + ←', 'Control + →']) {
         select.add(new Option(option));
       }
       row.append(select);
       byId('setting-rows').append(row);
     }
 
+    function setNotchExpanded(expanded) {
+      connectionNotch.setAttribute('aria-expanded', expanded);
+      connectionPanel.inert = !expanded;
+    }
+    connectionNotch.onclick = () => setNotchExpanded(connectionPanel.inert);
+
     function showSettings(open) {
       byId('settings').hidden = !open;
-      byId('pad-header').hidden = open;
-      byId('disconnect').hidden = !connected;
-      byId('host-name').hidden = open || !connected;
+      byId('pad-header').hidden = open || connected;
       pad.hidden = open || !connected;
+      if (pad.hidden) {
+        lensPointers.clear();
+        releasedLenses.clear();
+      }
+      connectionMenu.hidden = pad.hidden;
+      if (connectionMenu.hidden) setNotchExpanded(false);
       byId('pairing').hidden = open || connected;
     }
     byId('open-settings').onclick = () => showSettings(true);
     byId('close-settings').onclick = () => showSettings(false);
-    byId('disconnect').onclick = () => { connected = false; showSettings(false); };
-    byId('connect').onclick = () => { connected = true; showSettings(false); };
+    byId('disconnect').onclick = () => {
+      connected = false;
+      showSettings(false);
+      byId('connect').focus();
+    };
+    byId('connect').onclick = () => {
+      connected = true;
+      showSettings(false);
+      connectionNotch.focus();
+    };
+    document.addEventListener('pointerdown', event => {
+      if (!connectionPanel.inert && !connectionMenu.contains(event.target)) setNotchExpanded(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !connectionPanel.inert) {
+        setNotchExpanded(false);
+        connectionNotch.focus();
+      }
+    });
 
     function syncControls() {
       const height = byId('height').valueAsNumber;
-      document.documentElement.style.setProperty('--button-height', height + 'px');
-      byId('height-value').value = height + ' px';
-      byId('size-value').value = byId('size').valueAsNumber.toFixed(1) + ' 倍';
+      document.documentElement.style.setProperty('--button-height-dp', height);
+      byId('height-value').value = height + ' dp';
+      byId('size-value').value = byId('size').valueAsNumber.toFixed(1) + '×';
       byId('duration-value').value = byId('duration').value + ' ms';
+      byId('lens-trail-duration-value').value = lensTrailDuration.value + ' ms';
     }
-    for (const name of ['height', 'size', 'duration']) byId(name).oninput = syncControls;
+    function syncNotchControl(input) {
+      connectionMenu.style.setProperty('--' + input.id + '-dp', input.value);
+      byId(input.id + '-value').value = input.value + ' dp';
+    }
+    function loadNotchControls() {
+      const orientation = layout.dataset.orientation;
+      for (const input of notchControls) {
+        input.value = notchSettings[orientation][input.id] ?? notchDefaults[orientation][input.id] ?? input.defaultValue;
+        syncNotchControl(input);
+      }
+    }
+    for (const input of notchControls) {
+      input.oninput = () => {
+        notchSettings[layout.dataset.orientation][input.id] = input.value;
+        syncNotchControl(input);
+      };
+    }
+    for (const name of ['height', 'size', 'duration', 'lens-trail-duration']) byId(name).oninput = syncControls;
     byId('reset').onclick = () => {
       byId('height').value = 56;
       byId('size').value = 1;
       byId('duration').value = referenceDuration;
+      lensTrailDuration.value = lensTrailDuration.defaultValue;
+      notchSettings.portrait = {};
+      notchSettings.landscape = {};
       syncControls();
+      loadNotchControls();
     };
     syncControls();
+    loadNotchControls();
 
     function fitCanvas() {
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(pad.clientWidth * ratio);
-      canvas.height = Math.round(pad.clientHeight * ratio);
+      const screenWidthDp = Number(getComputedStyle(layout).getPropertyValue('--screen-width-dp'));
+      previewDp = pad.closest('.device-screen').clientWidth / screenWidthDp;
+      gridCanvas.width = canvas.width = Math.round(pad.clientWidth * ratio);
+      gridCanvas.height = canvas.height = Math.round(pad.clientHeight * ratio);
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      gridContext.setTransform(ratio, 0, 0, ratio, 0, 0);
+      drawGrid(performance.now());
     }
     new ResizeObserver(fitCanvas).observe(pad);
+
+    function lensFade(age, duration) {
+      const progress = Math.max(0, Math.min(1, age / duration));
+      return 1 - progress * progress * (3 - 2 * progress);
+    }
+
+    function drawGrid(now) {
+      const width = pad.clientWidth;
+      const height = pad.clientHeight;
+      if (!width || !height || !previewDp) return;
+
+      const spacing = 20 * previewDp;
+      const radius = 84 * previewDp;
+      const radiusSquared = radius * radius;
+      const trailDuration = lensTrailDuration.valueAsNumber;
+      const still = reducedMotion.matches;
+      const lensGroups = [];
+      const highlights = [];
+      for (const lens of [...lensPointers.values(), ...releasedLenses]) {
+        lens.trail = still ? [] : lens.trail.filter(point => now - point.at < trailDuration);
+        const group = lens.trail.map(point => ({
+          ...point, strength: 0.72 * lensFade(now - point.at, trailDuration)
+        }));
+        const riseUntil = Math.min(now, lens.releaseAt ?? now);
+        const enter = still ? 1 : Math.max(0, Math.min(1, (riseUntil - lens.startedAt) / lensRiseDuration));
+        const fade = lens.releaseAt === undefined ? 1 : still ? 0
+          : lensFade(now - lens.releaseAt, lens.swiped ? trailDuration : lensReleaseDuration);
+        const strength = 0.95 * (1 - (1 - enter) ** 2) * fade;
+        if (strength > 0) {
+          const center = { x: lens.x, y: lens.y, strength };
+          group.push(center);
+          highlights.push(center);
+        }
+        if (group.length) lensGroups.push(group);
+        if (!group.length) releasedLenses.delete(lens);
+      }
+
+      gridContext.clearRect(0, 0, width, height);
+      for (const lens of highlights) {
+        const light = gridContext.createRadialGradient(lens.x, lens.y, 0, lens.x, lens.y, radius);
+        light.addColorStop(0, 'rgba(169, 200, 255, ' + lens.strength * 0.09 + ')');
+        light.addColorStop(1, 'rgba(169, 200, 255, 0)');
+        gridContext.fillStyle = light;
+        gridContext.fillRect(lens.x - radius, lens.y - radius, radius * 2, radius * 2);
+      }
+      gridContext.beginPath();
+      const step = spacing / 4;
+      for (const vertical of [true, false]) {
+        const across = vertical ? width : height;
+        const along = vertical ? height : width;
+        const start = (across % spacing) / 2;
+        for (let line = start; line <= across; line += spacing) {
+          if (!lensGroups.length) {
+            gridContext.moveTo(vertical ? line : 0, vertical ? 0 : line);
+            gridContext.lineTo(vertical ? line : along, vertical ? along : line);
+            continue;
+          }
+          for (let distance = -spacing; distance < along + 2 * spacing; distance += step) {
+            const x = vertical ? line : distance;
+            const y = vertical ? distance : line;
+            let warpedX = x;
+            let warpedY = y;
+            for (const group of lensGroups) {
+              let displacementX = 0;
+              let displacementY = 0;
+              let weight = 0;
+              let peak = 0;
+              for (const lens of group) {
+                const dx = x - lens.x;
+                const dy = y - lens.y;
+                const falloff = 1 - (dx * dx + dy * dy) / radiusSquared;
+                if (falloff <= 0) continue;
+                const bulge = lens.strength * falloff ** 2;
+                displacementX += dx * bulge;
+                displacementY += dy * bulge;
+                weight += bulge;
+                peak = Math.max(peak, bulge);
+              }
+              if (weight > 0) {
+                warpedX += displacementX * peak / weight;
+                warpedY += displacementY * peak / weight;
+              }
+            }
+            if (distance === -spacing) gridContext.moveTo(warpedX, warpedY);
+            else gridContext.lineTo(warpedX, warpedY);
+          }
+        }
+      }
+      gridContext.strokeStyle = 'rgba(169, 200, 255, 0.18)';
+      gridContext.lineWidth = Math.max(0.65, previewDp);
+      gridContext.stroke();
+    }
 
     let hue = 0;
 
@@ -266,7 +773,8 @@
       context.fill();
     }
 
-    function draw() {
+    function draw(now) {
+      if (lensPointers.size || releasedLenses.size) drawGrid(now);
       context.clearRect(0, 0, pad.clientWidth, pad.clientHeight);
       for (const particle of particles) {
         particle.x += particle.vx;
@@ -278,13 +786,23 @@
       for (let i = particles.length - 1; i >= 0; i--) {
         if (particles[i].life === 0) particles.splice(i, 1);
       }
-      if (trailPointer) dot(trailPointer.x, trailPointer.y, 5, hue, 75, 0.9);
-      frame = particles.length ? requestAnimationFrame(draw) : 0;
+      for (const trailPointer of trailPointers.values()) {
+        dot(trailPointer.x, trailPointer.y, 5, trailPointer.hue, 75, 0.9);
+      }
+      if (hoverTrailPointer) {
+        dot(hoverTrailPointer.x, hoverTrailPointer.y, 5, hoverTrailPointer.hue, 75, 0.9);
+      }
+      const lensAnimating = releasedLenses.size || Array.from(lensPointers.values()).some(lens =>
+        lens.trail.length || now - lens.startedAt < lensRiseDuration
+      );
+      frame = particles.length || lensAnimating ? requestAnimationFrame(draw) : 0;
     }
 
-    function showTrail(position) {
-      trailPointer = position;
+    function showTrail(position, pointerId) {
       hue = (hue + 2.5) % 360;
+      const trailPointer = { ...position, hue };
+      if (pointerId === undefined) hoverTrailPointer = trailPointer;
+      else trailPointers.set(pointerId, trailPointer);
       const scale = byId('size').valueAsNumber;
       const decay = 0.025 * referenceDuration / byId('duration').valueAsNumber;
       for (let i = 0; i < 2; i++) {
@@ -302,34 +820,90 @@
       if (!frame) frame = requestAnimationFrame(draw);
     }
 
-    function hideTrailPointer() {
-      trailPointer = null;
+    function hideHoverTrailPointer() {
+      hoverTrailPointer = null;
       if (!frame) frame = requestAnimationFrame(draw);
     }
 
     function local(event) {
       const rect = pad.getBoundingClientRect();
-      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      return { x: event.clientX - rect.left - pad.clientLeft, y: event.clientY - rect.top - pad.clientTop };
+    }
+    function moveLens(lens, position) {
+      const now = performance.now();
+      const dx = position.x - lens.x;
+      const dy = position.y - lens.y;
+      const distance = Math.hypot(dx, dy);
+      const crossedThreshold = !lens.swiped && Math.hypot(position.x - lens.start.x, position.y - lens.start.y) >= 6 * previewDp;
+      if (crossedThreshold) {
+        lens.swiped = true;
+        if (!reducedMotion.matches) lens.trail.push({ ...lens.start, at: now });
+      }
+      if (lens.swiped && !reducedMotion.matches && previewDp > 0 && distance > 0) {
+        const sampleSpacing = 18 * previewDp;
+        const carriedDistance = lens.trailDistance % sampleSpacing;
+        const sampleCount = Math.floor((carriedDistance + distance) / sampleSpacing);
+        for (let sample = Math.max(1, sampleCount - 47); sample <= sampleCount; sample++) {
+          const progress = (sample * sampleSpacing - carriedDistance) / distance;
+          lens.trail.push({ x: lens.x + dx * progress, y: lens.y + dy * progress, at: now });
+        }
+        lens.trailDistance = (carriedDistance + distance) % sampleSpacing;
+        if (lens.trail.length > 48) lens.trail.splice(0, lens.trail.length - 48);
+      }
+      lens.x = position.x;
+      lens.y = position.y;
     }
     pad.addEventListener('pointerdown', event => {
       const button = event.target.closest('.click-zone');
       if (button) button.dataset.pressed = 'true';
       pointers.set(event.pointerId, button);
       pad.setPointerCapture(event.pointerId);
-      showTrail(local(event));
+      if (event.pointerType === 'mouse') hoverTrailPointer = null;
+      const position = local(event);
+      lensPointers.set(event.pointerId, {
+        ...position, start: position, startedAt: performance.now(), swiped: false, trail: [], trailDistance: 0
+      });
+      showTrail(position, event.pointerId);
     });
     pad.addEventListener('pointermove', event => {
-      if (event.pointerType === 'mouse' || pointers.has(event.pointerId)) showTrail(local(event));
+      const position = local(event);
+      if (pointers.has(event.pointerId)) {
+        const lens = lensPointers.get(event.pointerId);
+        if (lens) moveLens(lens, position);
+        showTrail(position, event.pointerId);
+      } else if (event.pointerType === 'mouse') showTrail(position);
     });
     function end(event) {
+      if (!pointers.has(event.pointerId)) return;
       const button = pointers.get(event.pointerId);
       pointers.delete(event.pointerId);
+      const trailPointer = trailPointers.get(event.pointerId);
+      trailPointers.delete(event.pointerId);
+      const position = local(event);
+      const lens = lensPointers.get(event.pointerId);
+      if (lens) {
+        const lifted = event.type === 'pointerup';
+        if (lifted) moveLens(lens, position);
+        const now = performance.now();
+        lens.releaseAt = lifted && !lens.swiped ? Math.max(now, lens.startedAt + lensRiseDuration) : now;
+        lensPointers.delete(event.pointerId);
+        releasedLenses.add(lens);
+      }
       if (button && !Array.from(pointers.values()).includes(button)) delete button.dataset.pressed;
-      const { x, y } = local(event);
-      if (event.pointerType !== 'mouse' || event.type === 'pointercancel' ||
-          x < 0 || y < 0 || x >= pad.clientWidth || y >= pad.clientHeight) hideTrailPointer();
+      const { x, y } = position;
+      const outside = x < 0 || y < 0 || x >= pad.clientWidth || y >= pad.clientHeight;
+      if (event.pointerType === 'mouse') {
+        if (event.type === 'pointerup' && !outside && trailPointer) hoverTrailPointer = trailPointer;
+        else hideHoverTrailPointer();
+      }
+      if (!frame) frame = requestAnimationFrame(draw);
     }
-    pad.addEventListener('pointerleave', hideTrailPointer);
+    pad.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse') {
+        hideHoverTrailPointer();
+        trailPointers.delete(event.pointerId);
+      }
+    });
     for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(event, end);
     pad.addEventListener('contextmenu', event => event.preventDefault());
   </script>

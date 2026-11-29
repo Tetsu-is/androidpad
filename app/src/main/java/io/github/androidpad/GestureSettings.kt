@@ -1,5 +1,6 @@
 package io.github.androidpad
 
+import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,9 +13,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -26,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -34,13 +40,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-private val GestureSettingsBackground = Color(0xFFF3F5F8)
-private val GestureSettingsInk = Color(0xFF18212F)
-private val GestureSettingsMuted = Color(0xFF536175)
-private val GestureSettingsAccent = Color(0xFF2457BD)
-private val GestureSettingsLine = Color(0xFFD8DFE8)
-private val GestureSettingsSelected = Color(0xFFDCE7FE)
 
 @Composable
 internal fun GestureSettings(
@@ -52,6 +51,7 @@ internal fun GestureSettings(
     var draftKey by remember { mutableStateOf<GestureKey?>(null) }
     var draftModifierMask by remember { mutableStateOf(0) }
     val isEditing = editingDirection != null
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     fun cancelEditing() {
         editingDirection = null
@@ -65,59 +65,95 @@ internal fun GestureSettings(
 
     Column(
         modifier = Modifier.fillMaxSize()
-            .background(GestureSettingsBackground)
+            .background(AndroidPadPalette.Panel)
             .safeDrawingPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = if (isLandscape) 12.dp else 16.dp, vertical = if (isLandscape) 6.dp else 12.dp),
     ) {
         val direction = editingDirection
         if (direction == null) {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item {
-                    SettingsHeader(
-                        title = "スワイプ操作",
-                        actionLabel = "閉じる",
-                        onAction = onClose,
-                    )
+            if (isLandscape) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    item(span = { GridItemSpan(2) }) {
+                        SettingsHeader(
+                            title = "Swipe shortcuts",
+                            actionLabel = "Close",
+                            onAction = onClose,
+                        )
+                    }
+                    item(span = { GridItemSpan(2) }) {
+                        SettingsText(
+                            "Assign a key to each swipe. Shortcuts are sent to your Mac as a Bluetooth keyboard.",
+                            color = AndroidPadPalette.Muted,
+                        )
+                    }
+                    items(SwipeDirection.values().toList(), key = { it.name }) { direction ->
+                        val chord = assignments[direction]
+                        SettingsRow(
+                            title = direction.label,
+                            value = chord?.let(::formatChord) ?: "None",
+                            selected = false,
+                            onClick = {
+                                draftKey = chord?.key
+                                draftModifierMask = chord?.modifierMask ?: 0
+                                editingDirection = direction
+                            },
+                        )
+                    }
                 }
-                item {
-                    SettingsText(
-                        "上下左右のスワイプにキーを割り当てます。操作はBluetoothキーボードとしてMacに送信されます。",
-                        color = GestureSettingsMuted,
-                    )
-                }
-                items(SwipeDirection.values().toList(), key = { it.name }) { direction ->
-                    val chord = assignments[direction]
-                    SettingsRow(
-                        title = direction.label,
-                        value = chord?.let(::formatChord) ?: "割り当てなし",
-                        selected = false,
-                        onClick = {
-                            draftKey = chord?.key
-                            draftModifierMask = chord?.modifierMask ?: 0
-                            editingDirection = direction
-                        },
-                    )
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    item {
+                        SettingsHeader(
+                            title = "Swipe shortcuts",
+                            actionLabel = "Close",
+                            onAction = onClose,
+                        )
+                    }
+                    item {
+                        SettingsText(
+                            "Assign a key to each swipe. Shortcuts are sent to your Mac as a Bluetooth keyboard.",
+                            color = AndroidPadPalette.Muted,
+                        )
+                    }
+                    items(SwipeDirection.values().toList(), key = { it.name }) { direction ->
+                        val chord = assignments[direction]
+                        SettingsRow(
+                            title = direction.label,
+                            value = chord?.let(::formatChord) ?: "None",
+                            selected = false,
+                            onClick = {
+                                draftKey = chord?.key
+                                draftModifierMask = chord?.modifierMask ?: 0
+                                editingDirection = direction
+                            },
+                        )
+                    }
                 }
             }
         } else {
             SettingsHeader(
-                title = "${direction.label}のキー",
-                actionLabel = "キャンセル",
+                title = "${direction.label} shortcut",
+                actionLabel = "Cancel",
                 onAction = ::cancelEditing,
             )
             LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = if (isLandscape) 4.dp else 8.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 10.dp),
             ) {
                 item {
-                    SettingsText("修飾キーは複数選べます。キーと修飾キーの変更は保存するまで反映されません。", color = GestureSettingsMuted)
+                    SettingsText("Select one or more modifier keys. Changes take effect when you save.", color = AndroidPadPalette.Muted)
                 }
-                item { SettingsText("修飾キー", bold = true) }
+                item { SettingsText("Modifier keys", bold = true) }
                 items(GestureModifier.values().toList(), key = { it.name }) { modifierKey ->
                     val selected = draftModifierMask and modifierKey.mask != 0
                     SettingsRow(
                         title = modifierKey.label,
-                        value = if (selected) "選択中" else "オフ",
+                        value = if (selected) "Selected" else "Off",
                         selected = selected,
                         onClick = {
                             draftModifierMask = if (selected) {
@@ -128,24 +164,24 @@ internal fun GestureSettings(
                         },
                     )
                 }
-                item { SettingsText("送信するキー", bold = true) }
+                item { SettingsText("Key to send", bold = true) }
                 items(GestureKey.entries, key = { it.name }) { key ->
                     val selected = draftKey == key
                     SettingsRow(
                         title = key.label,
-                        value = if (selected) "選択中" else "",
+                        value = if (selected) "Selected" else "",
                         selected = selected,
                         onClick = { draftKey = key },
                     )
                 }
             }
-            SettingsText(draftKey?.let { formatChord(KeyChord(it, draftModifierMask)) } ?: "割り当てなし")
+            SettingsText(draftKey?.let { formatChord(KeyChord(it, draftModifierMask)) } ?: "None")
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 SettingsButton(
-                    label = "割り当てをクリア",
+                    label = "Clear",
                     modifier = Modifier.weight(1f),
                     emphasized = false,
                     onClick = {
@@ -154,7 +190,7 @@ internal fun GestureSettings(
                     },
                 )
                 SettingsButton(
-                    label = "保存",
+                    label = "Save",
                     modifier = Modifier.weight(1f),
                     emphasized = true,
                     onClick = {
@@ -190,11 +226,11 @@ private fun SettingsRow(
         modifier = Modifier.fillMaxWidth()
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) GestureSettingsSelected else Color.White)
-            .border(1.dp, GestureSettingsLine, RoundedCornerShape(12.dp))
+            .background(if (selected) AndroidPadPalette.Pressed else AndroidPadPalette.Surface)
+            .border(1.dp, AndroidPadPalette.Line, RoundedCornerShape(12.dp))
             .semantics(mergeDescendants = true) {
                 role = Role.Button
-                contentDescription = listOf(title, value).filter(String::isNotBlank).joinToString("、")
+                contentDescription = listOf(title, value).filter(String::isNotBlank).joinToString(", ")
             }
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -203,7 +239,7 @@ private fun SettingsRow(
     ) {
         SettingsText(title, bold = true, modifier = Modifier.weight(1f))
         if (value.isNotEmpty()) {
-            SettingsText(value, color = if (selected) GestureSettingsAccent else GestureSettingsMuted)
+            SettingsText(value, color = if (selected) AndroidPadPalette.Accent else AndroidPadPalette.Muted)
         }
     }
 }
@@ -218,13 +254,13 @@ private fun SettingsButton(
     Box(
         modifier = modifier.heightIn(min = 48.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (emphasized) GestureSettingsAccent else Color.White)
-            .border(1.dp, if (emphasized) GestureSettingsAccent else GestureSettingsLine, RoundedCornerShape(12.dp))
+            .background(if (emphasized) AndroidPadPalette.Action else AndroidPadPalette.Surface)
+            .border(1.dp, if (emphasized) AndroidPadPalette.Action else AndroidPadPalette.Line, RoundedCornerShape(12.dp))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
     ) {
-        SettingsText(label, color = if (emphasized) Color.White else GestureSettingsInk, bold = true)
+        SettingsText(label, color = if (emphasized) AndroidPadPalette.Panel else AndroidPadPalette.Text, bold = true)
     }
 }
 
@@ -233,7 +269,7 @@ private fun SettingsText(
     text: String,
     modifier: Modifier = Modifier,
     size: Int = 15,
-    color: Color = GestureSettingsInk,
+    color: Color = AndroidPadPalette.Text,
     bold: Boolean = false,
 ) {
     BasicText(

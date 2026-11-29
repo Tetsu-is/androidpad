@@ -96,7 +96,7 @@ internal class HidConnection(
         val session = ++generation
         requestingProfile = true
         show(ConnectionStatus.Starting)
-        armTimeout("Bluetooth HIDの準備がタイムアウトしました。")
+        armTimeout("Bluetooth startup timed out.")
         val listener = object : BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profileId: Int, proxy: BluetoothProfile) {
                 val accepted = handler.post {
@@ -115,7 +115,7 @@ internal class HidConnection(
                             MouseReports.descriptor + KeyboardReports.descriptor,
                         )
                         if (!hid.registerApp(sdp, null, null, executor, callback(session))) {
-                            fail("この端末でBluetooth HIDを登録できませんでした。")
+                            fail("Could not register Bluetooth on this device.")
                         }
                     }
                 }
@@ -124,12 +124,12 @@ internal class HidConnection(
 
             override fun onServiceDisconnected(profileId: Int) {
                 handler.post {
-                    if (session == generation) fail("Bluetooth HIDとの接続が切れました。")
+                    if (session == generation) fail("Bluetooth disconnected.")
                 }
             }
         }
         if (!bluetooth.getProfileProxy(context, listener, BluetoothProfile.HID_DEVICE)) {
-            fail("この端末でBluetooth HIDを開始できませんでした。")
+            fail("Could not start Bluetooth on this device.")
         }
     }
 
@@ -165,8 +165,8 @@ internal class HidConnection(
         }
         selectedAddress = device.address
         show(ConnectionStatus.Connecting, device.name ?: option.name)
-        armTimeout("Macへの接続がタイムアウトしました。")
-        if (!hid.connect(device)) fail("Macへの接続を開始できませんでした。")
+        armTimeout("Connection to Mac timed out.")
+        if (!hid.connect(device)) fail("Could not connect to Mac.")
     }
 
     fun disconnect() = enqueue {
@@ -179,8 +179,8 @@ internal class HidConnection(
         selectedAddress = device.address
         disconnecting = true
         show(ConnectionStatus.Starting)
-        armTimeout("Bluetoothの切断がタイムアウトしました。")
-        if (!hid.disconnect(device)) fail("Macとの接続を終了できませんでした。")
+        armTimeout("Disconnect timed out.")
+        if (!hid.disconnect(device)) fail("Could not disconnect from Mac.")
     }
 
     fun send(input: MouseInput) = output.submit(input)
@@ -195,13 +195,13 @@ internal class HidConnection(
             val pressed = sendReport(hid, device, KeyboardReports.REPORT_ID, keyboardReports.encode(input.chord))
             val released = sendReport(hid, device, KeyboardReports.REPORT_ID, keyboardReports.neutral())
             if (!pressed || !released) {
-                fail("Macに操作を送信できませんでした。再接続してください。")
+                fail("Could not send input. Reconnect to Mac.")
             }
             return@withPermissions
         }
         val packets = reports.encode(input, bootMode)
         if (packets.any { !sendTo(hid, device, it) }) {
-            fail("Macに操作を送信できませんでした。再接続してください。")
+            fail("Could not send input. Reconnect to Mac.")
         }
     }
 
@@ -260,7 +260,7 @@ internal class HidConnection(
                     clearTimeout()
                     showAvailableDevices()
                 } else {
-                    fail("Bluetooth HIDの登録が解除されました。")
+                    fail("Bluetooth registration ended.")
                 }
             }
 
@@ -290,7 +290,7 @@ internal class HidConnection(
                         output.reset(active = true)
                         show(ConnectionStatus.Connected, device.name ?: device.address)
                     } else {
-                        fail("Macに操作を送信できませんでした。再接続してください。")
+                        fail("Could not send input. Reconnect to Mac.")
                     }
                 }
                 BluetoothProfile.STATE_DISCONNECTED -> when {
@@ -303,7 +303,7 @@ internal class HidConnection(
                     }
                     host == device || selectedAddress == device.address -> {
                         host = null
-                        fail("Macとの接続が切れました。")
+                        fail("Mac disconnected.")
                     }
                 }
             }
@@ -334,7 +334,7 @@ internal class HidConnection(
         override fun onVirtualCableUnplug(device: BluetoothDevice) = inSession(session) {
             if (host == device || selectedAddress == device.address) {
                 host = null
-                fail("Macとのペアリングが解除されました。")
+                fail("Mac was unpaired.")
             }
         }
     }

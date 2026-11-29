@@ -1,7 +1,7 @@
 package io.github.androidpad
 
 enum class SwipeDirection(val label: String) {
-    Up("上"), Down("下"), Left("左"), Right("右"),
+    Up("Up"), Down("Down"), Left("Left"), Right("Right"),
 }
 
 enum class GestureModifier(val label: String, val mask: Int) {
