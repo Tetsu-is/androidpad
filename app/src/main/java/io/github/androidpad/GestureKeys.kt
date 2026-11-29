@@ -33,3 +33,21 @@ enum class GestureKey(val label: String, val usage: Int) {
 }
 
 data class KeyChord(val key: GestureKey, val modifierMask: Int = 0)
+
+data class ShortcutPreset(val label: String, val chord: KeyChord)
+
+private val COMMAND = GestureModifier.Command.mask
+
+// Shortcuts that work on iPadOS, where Control+arrow Spaces switching does not exist.
+val IPAD_SHORTCUT_PRESETS = listOf(
+    ShortcutPreset("Home Screen", KeyChord(GestureKey.H, COMMAND)),
+    ShortcutPreset("App Switcher (next app)", KeyChord(GestureKey.Tab, COMMAND)),
+    ShortcutPreset("Previous app", KeyChord(GestureKey.Tab, COMMAND or GestureModifier.Shift.mask)),
+    ShortcutPreset("Spotlight Search", KeyChord(GestureKey.Space, COMMAND)),
+    ShortcutPreset("Show/Hide Dock", KeyChord(GestureKey.D, COMMAND or GestureModifier.Option.mask)),
+    ShortcutPreset("Back", KeyChord(GestureKey.LeftBracket, COMMAND)),
+    ShortcutPreset("Forward", KeyChord(GestureKey.RightBracket, COMMAND)),
+    ShortcutPreset("Previous tab", KeyChord(GestureKey.LeftBracket, COMMAND or GestureModifier.Shift.mask)),
+    ShortcutPreset("Next tab", KeyChord(GestureKey.RightBracket, COMMAND or GestureModifier.Shift.mask)),
+    ShortcutPreset("Screenshot", KeyChord(GestureKey.Digit3, COMMAND or GestureModifier.Shift.mask)),
+)

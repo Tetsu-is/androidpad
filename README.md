@@ -28,6 +28,8 @@ Android 9以降がインストール対象です。実際に使うにはAndroid�
 2. 送信するキーを1つ選びます。必要に応じて Control、Shift、Option、Command を組み合わせます。
 3. 保存して操作画面に戻ります。選んだ方向に3本指でスワイプすると、MacにBluetoothキーボード入力として届きます。
 
+iPadに接続する場合、Control+矢印によるSpaces切り替えは使えません。割り当て画面の **iPad presets** から、ホーム画面（Command+H）、アプリ切り替え（Command+Tab）、Spotlight（Command+Space）、Dock、戻る／進む、タブ移動、スクリーンショットなどを選べます。
+
 キャッシュされたマウス専用の情報がMacに残っていて、割り当てたキーが届かない場合は、MacとAndroidでペアリングを解除してから再ペアリングしてください。
 
 ## カーソル移動の実装

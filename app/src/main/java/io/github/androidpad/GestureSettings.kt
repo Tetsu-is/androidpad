@@ -87,7 +87,7 @@ internal fun GestureSettings(
                     }
                     item(span = { GridItemSpan(2) }) {
                         SettingsText(
-                            "Assign a key to each swipe. Shortcuts are sent to your Mac as a Bluetooth keyboard.",
+                            "Assign a key to each swipe. Shortcuts are sent to your Mac or iPad as a Bluetooth keyboard.",
                             color = AndroidPadPalette.Muted,
                         )
                     }
@@ -116,7 +116,7 @@ internal fun GestureSettings(
                     }
                     item {
                         SettingsText(
-                            "Assign a key to each swipe. Shortcuts are sent to your Mac as a Bluetooth keyboard.",
+                            "Assign a key to each swipe. Shortcuts are sent to your Mac or iPad as a Bluetooth keyboard.",
                             color = AndroidPadPalette.Muted,
                         )
                     }
@@ -147,6 +147,19 @@ internal fun GestureSettings(
             ) {
                 item {
                     SettingsText("Select one or more modifier keys. Changes take effect when you save.", color = AndroidPadPalette.Muted)
+                }
+                item { SettingsText("iPad presets", bold = true) }
+                items(IPAD_SHORTCUT_PRESETS, key = { it.label }) { preset ->
+                    val selected = draftKey == preset.chord.key && draftModifierMask == preset.chord.modifierMask
+                    SettingsRow(
+                        title = preset.label,
+                        value = formatChord(preset.chord),
+                        selected = selected,
+                        onClick = {
+                            draftKey = preset.chord.key
+                            draftModifierMask = preset.chord.modifierMask
+                        },
+                    )
                 }
                 item { SettingsText("Modifier keys", bold = true) }
                 items(GestureModifier.values().toList(), key = { it.name }) { modifierKey ->
