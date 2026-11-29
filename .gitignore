@@ -1,0 +1,24 @@
+.gradle/
+.idea/
+.kotlin/
+**/build/
+local.properties
+*.iml
+
+# macOS
+.DS_Store
+
+# Android build artifacts
+.cxx/
+.externalNativeBuild/
+captures/
+*.apk
+*.aab
+
+# Signing
+*.jks
+*.keystore
+
+# Claude Code
+.claude/settings.local.json
+.claude/worktrees/
