@@ -90,6 +90,8 @@ class MainActivity : ComponentActivity() {
             tapTimeoutMillis = 230L,
             emit = cursorMotion::submit,
             onMotionEnd = cursorMotion::endMotion,
+            onTouchStart = cursorMotion::stopInertia,
+            onScrollRelease = cursorMotion::releaseScroll,
             threeFingerSwipeSlop = THREE_FINGER_SWIPE_DP * resources.displayMetrics.density,
             shortcutFor = { gestureAssignments[it] },
         )

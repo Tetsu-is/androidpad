@@ -186,6 +186,57 @@ class CursorMotionTest {
         assertEquals(20L, clock.scheduled?.time)
     }
 
+    @Test
+    fun fastScrollReleaseContinuesWithDecayingInertia() {
+        motion.submit(MouseInput.Scroll(10f))
+        clock.advanceTo(10)
+        motion.submit(MouseInput.Scroll(10f))
+        emitted.clear()
+        clock.advanceTo(15)
+        motion.releaseScroll()
+
+        assertEquals(31L, clock.scheduled?.time)
+        clock.advanceTo(31)
+        clock.advanceTo(47)
+        val deltas = emitted.map { (it as MouseInput.Scroll).delta }
+
+        assertEquals(2, deltas.size)
+        assertTrue(deltas[0] > 0f && deltas[1] > 0f && deltas[1] < deltas[0])
+    }
+
+    @Test
+    fun slowOrStaleScrollReleaseDoesNotStartInertia() {
+        motion.submit(MouseInput.Scroll(1f))
+        clock.advanceTo(10)
+        motion.submit(MouseInput.Scroll(1f))
+        motion.releaseScroll()
+        assertNull(clock.scheduled)
+
+        motion.submit(MouseInput.Scroll(10f))
+        clock.advanceTo(20)
+        motion.submit(MouseInput.Scroll(10f))
+        clock.advanceTo(100)
+        motion.releaseScroll()
+        assertNull(clock.scheduled)
+    }
+
+    @Test
+    fun touchOrButtonStopsInertia() {
+        motion.submit(MouseInput.Scroll(10f))
+        clock.advanceTo(10)
+        motion.submit(MouseInput.Scroll(10f))
+        motion.releaseScroll()
+        motion.stopInertia()
+        assertNull(clock.scheduled)
+
+        motion.submit(MouseInput.Scroll(10f))
+        clock.advanceTo(20)
+        motion.submit(MouseInput.Scroll(10f))
+        motion.releaseScroll()
+        motion.submit(MouseInput.Button(MouseButton.Left, true))
+        assertNull(clock.scheduled)
+    }
+
     private fun cursorMotion(density: Float, emit: (MouseInput) -> Unit): CursorMotion =
         CursorMotion(density, { clock.now }, clock::post, clock::remove, emit)
 

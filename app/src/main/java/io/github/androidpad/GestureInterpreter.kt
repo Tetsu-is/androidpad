@@ -25,6 +25,8 @@ class GestureInterpreter(
     private val tapTimeoutMillis: Long,
     private val emit: (MouseInput) -> Unit,
     private val onMotionEnd: () -> Unit = {},
+    private val onTouchStart: () -> Unit = {},
+    private val onScrollRelease: () -> Unit = {},
     threeFingerSwipeSlop: Float = THREE_FINGER_SWIPE_DP,
     private val shortcutFor: (SwipeDirection) -> KeyChord? = { null },
 ) {
@@ -72,6 +74,7 @@ class GestureInterpreter(
         val centroidY = pointsById.values.sumOf { it.y.toDouble() }.toFloat() / ids.size
 
         if (activeIds.isEmpty()) {
+            onTouchStart()
             activeIds = ids
             contactOrigins = pointsById
             contactGroupStartedAt = timeMillis
@@ -228,6 +231,7 @@ class GestureInterpreter(
 
     private fun finishContact(timeMillis: Long) {
         onMotionEnd()
+        if (mode == Mode.Two && scrollStarted) onScrollRelease()
         val tapButton = if (timeMillis - tapStartedAt in 0L..tapTimeoutMillis) {
             when (tapOrigins?.size) {
                 1 -> MouseButton.Left

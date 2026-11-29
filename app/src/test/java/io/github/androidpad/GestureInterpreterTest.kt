@@ -154,6 +154,26 @@ class GestureInterpreterTest {
     }
 
     @Test
+    fun releasingAScrollSignalsInertiaAndNewTouchStopsIt() {
+        val events = mutableListOf<String>()
+        val interpreter = GestureInterpreter(
+            touchSlop = 2f,
+            tapTimeoutMillis = 250,
+            emit = {},
+            onTouchStart = { events += "touch" },
+            onScrollRelease = { events += "release" },
+        )
+
+        interpreter.update(listOf(PadPoint(1, 0f, 0f), PadPoint(2, 20f, 0f)), 0)
+        interpreter.update(listOf(PadPoint(1, 0f, 9f), PadPoint(2, 20f, 9f)), 20)
+        interpreter.update(emptyList(), 40)
+        interpreter.update(listOf(point), 100)
+        interpreter.update(emptyList(), 120)
+
+        assertEquals(listOf("touch", "release", "touch"), events)
+    }
+
+    @Test
     fun deliberateTwoFingerScrollStartsBeforeTheFullTapSlop() {
         val inputs = mutableListOf<MouseInput>()
         val interpreter = GestureInterpreter(touchSlop = 8f, tapTimeoutMillis = 250, emit = inputs::add)
