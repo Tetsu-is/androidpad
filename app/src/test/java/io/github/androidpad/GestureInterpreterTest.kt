@@ -485,6 +485,45 @@ class GestureInterpreterTest {
         assertEquals(emptyList<MouseInput>(), inputs)
     }
 
+    @Test
+    fun tapsReportTheRecognizedButton() {
+        val taps = mutableListOf<MouseButton>()
+        val interpreter = GestureInterpreter(
+            touchSlop = 8f,
+            tapTimeoutMillis = 250,
+            emit = {},
+            onTap = taps::add,
+        )
+
+        interpreter.update(listOf(point), 0)
+        interpreter.update(emptyList(), 50)
+        interpreter.update(listOf(point, PadPoint(2L, 40f, 0f)), 100)
+        interpreter.update(emptyList(), 150)
+
+        assertEquals(listOf(MouseButton.Left, MouseButton.Right), taps)
+    }
+
+    @Test
+    fun movementAndOnScreenButtonsDoNotReportTaps() {
+        val taps = mutableListOf<MouseButton>()
+        val interpreter = GestureInterpreter(
+            touchSlop = 5f,
+            tapTimeoutMillis = 250,
+            emit = {},
+            onTap = taps::add,
+        )
+
+        interpreter.update(listOf(point), 0)
+        interpreter.update(listOf(point.copy(y = 20f)), 20)
+        interpreter.update(emptyList(), 40)
+        interpreter.update(listOf(point), 100)
+        interpreter.update(emptyList(), 500)
+        interpreter.button(MouseButton.Left, pressed = true)
+        interpreter.button(MouseButton.Left, pressed = false)
+
+        assertEquals(emptyList<MouseButton>(), taps)
+    }
+
     private fun threeFingerPoints(deltaX: Float = 0f, deltaY: Float = 0f) = listOf(
         PadPoint(1L, deltaX, deltaY),
         PadPoint(2L, 20f + deltaX, deltaY),
