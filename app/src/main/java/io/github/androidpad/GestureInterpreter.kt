@@ -27,6 +27,7 @@ class GestureInterpreter(
     private val onMotionEnd: () -> Unit = {},
     threeFingerSwipeSlop: Float = THREE_FINGER_SWIPE_DP,
     private val shortcutFor: (SwipeDirection) -> KeyChord? = { null },
+    private val onTap: (MouseButton) -> Unit = {},
 ) {
     private enum class Mode {
         None,
@@ -246,6 +247,7 @@ class GestureInterpreter(
         scrollStarted = false
 
         if (tapButton != null) {
+            onTap(tapButton)
             emit(MouseInput.Button(tapButton, pressed = true))
             emit(MouseInput.Button(tapButton, pressed = false))
         }

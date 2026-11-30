@@ -17,6 +17,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.HapticFeedbackConstants
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -92,6 +93,7 @@ class MainActivity : ComponentActivity() {
             onMotionEnd = cursorMotion::endMotion,
             threeFingerSwipeSlop = THREE_FINGER_SWIPE_DP * resources.displayMetrics.density,
             shortcutFor = { gestureAssignments[it] },
+            onTap = ::tapHaptic,
         )
         setContent {
             var editingGestures by rememberSaveable { mutableStateOf(false) }
@@ -113,6 +115,15 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    private fun tapHaptic(button: MouseButton) {
+        window.decorView.performHapticFeedback(
+            when (button) {
+                MouseButton.Left -> HapticFeedbackConstants.KEYBOARD_TAP
+                MouseButton.Right -> HapticFeedbackConstants.CONTEXT_CLICK
+            },
+        )
     }
 
     override fun onStart() {
